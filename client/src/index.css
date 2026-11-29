@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #0b1120;
+    color: #ffffff;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.admin-workspace {
+  min-height: 100vh;
+}
+
+.admin-workspace [class*="text-[#E3B35C]"],
+.admin-workspace [class*="text-[#F2A91E]"],
+.admin-workspace [class*="text-[#D69212]"] {
+  color: var(--admin-accent) !important;
+}
+
+.admin-workspace [class*="bg-[#E3B35C]"],
+.admin-workspace [class*="bg-[#F2A91E]"] {
+  background-color: var(--admin-accent) !important;
+}
+
+.admin-workspace [class*="border-[#E3B35C]"],
+.admin-workspace [class*="border-[#F2A91E]"] {
+  border-color: var(--admin-accent) !important;
+}
+
+.admin-theme-dark [class~="bg-white"],
+.admin-theme-dark [class*="bg-[#F4F5F7]"],
+.admin-theme-dark [class*="bg-[#F9FAFB]"] {
+  background-color: #1f2937 !important;
+}
+
+.admin-theme-dark [class~="text-gray-950"],
+.admin-theme-dark [class~="text-gray-900"],
+.admin-theme-dark [class~="text-gray-800"],
+.admin-theme-dark [class~="text-gray-700"] {
+  color: #f3f4f6 !important;
+}
+
+.admin-theme-dark [class~="text-gray-600"],
+.admin-theme-dark [class~="text-gray-500"] {
+  color: #cbd5e1 !important;
+}
+
+.admin-theme-dark [class~="border-gray-100"],
+.admin-theme-dark [class~="border-gray-200"],
+.admin-theme-dark [class*="border-gray-200/"] {
+  border-color: #374151 !important;
+}
+
+.admin-theme-dark input,
+.admin-theme-dark textarea,
+.admin-theme-dark select {
+  background-color: #111827;
+  color: #f3f4f6;
+  border-color: #4b5563;
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
