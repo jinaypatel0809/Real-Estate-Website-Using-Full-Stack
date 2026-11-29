@@ -1,6 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Heart, User, Plus, Menu, X, LogOut } from 'lucide-react';
+import {
+  ChevronDown,
+  Heart,
+  User,
+  Plus,
+  Menu,
+  X,
+  LogOut,
+  ShieldCheck,
+} from 'lucide-react';
 
 const propertyCategories = [
   { name: 'All Properties', path: '/properties' },
@@ -53,10 +62,8 @@ const Navbar = () => {
     };
 
     window.addEventListener('auth-state-changed', syncCurrentUser);
-    window.addEventListener('storage', syncCurrentUser);
     return () => {
       window.removeEventListener('auth-state-changed', syncCurrentUser);
-      window.removeEventListener('storage', syncCurrentUser);
     };
   }, []);
 
@@ -233,6 +240,14 @@ const Navbar = () => {
             )}
 
             <Link
+              to="/admin/login"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-2 text-xs font-semibold text-white/90 hover:border-[#E3B35C] hover:text-[#E3B35C] transition-colors"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Admin Login</span>
+            </Link>
+
+            <Link
               to="/admin/add-property"
               className="ml-1 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D6A64F] hover:bg-[#e3b35c] text-white font-semibold text-sm shadow-md transition-all duration-200"
             >
@@ -347,6 +362,13 @@ const Navbar = () => {
           >
             Contact
           </NavLink>
+          <Link
+            to="/admin/login"
+            className="flex items-center gap-2 py-2.5 text-sm font-medium text-white hover:text-[#E3B35C]"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            Admin Login
+          </Link>
 
           <div className="pt-4 mt-2 flex items-center gap-3 border-t border-white/10">
             <Link
