@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
+import { notifyPropertiesChanged } from '../hooks/useProperties';
 import {
   Home,
   Building2,
@@ -286,6 +287,9 @@ const AdminPropertiesPage = () => {
   const [properties, setProperties] = useState(initialPropertiesList);
   const [propertyLoadError, setPropertyLoadError] = useState('');
   const [addPropertyError, setAddPropertyError] = useState('');
+  const [propertyActionError, setPropertyActionError] = useState('');
+  const [isSavingProperty, setIsSavingProperty] = useState(false);
+  const [isDeletingProperty, setIsDeletingProperty] = useState(false);
   const [headerSearch, setHeaderSearch] = useState('');
   const [filterQuery, setFilterQuery] = useState('');
   const [selectedType, setSelectedType] = useState('All Types');
@@ -307,7 +311,12 @@ const AdminPropertiesPage = () => {
 
     const loadProperties = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/properties`);
+        const response = await fetch(`${API_BASE_URL}/api/admin/properties`, {
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}`,
+          },
+        });
         const data = await response.json();
         if (!response.ok) {
           throw new Error(data.message || 'Unable to load properties.');
@@ -397,6 +406,7 @@ const AdminPropertiesPage = () => {
       }
 
       setProperties((prev) => [normalizeProperty(data.property), ...prev]);
+      notifyPropertiesChanged();
       setIsAddModalOpen(false);
       setAddForm(emptyPropertyForm);
     } catch (error) {
@@ -409,6 +419,7 @@ const AdminPropertiesPage = () => {
   };
 
   const openEditModal = (prop) => {
+    setPropertyActionError('');
     setEditingProperty(prop);
     setEditForm({
       title: prop.title,
@@ -425,48 +436,99 @@ const AdminPropertiesPage = () => {
     });
   };
 
-  const handleUpdateProperty = (e) => {
+  const openDeleteModal = (prop) => {
+    setPropertyActionError('');
+    setDeletingProperty(prop);
+  };
+
+  const handleUpdateProperty = async (e) => {
     e.preventDefault();
     if (!editingProperty) return;
 
-    const numericVal =
-      Number(editForm.priceNumeric) || editingProperty.priceNumeric;
+    const numericVal = Number(editForm.priceNumeric);
     const syncedLocation = editForm.location.trim()
       ? editForm.location.trim()
       : `${editForm.city}, Gujarat`;
     const derivedCity =
       editForm.city.trim() || syncedLocation.split(',')[0].trim();
+    const updates = {
+      title: editForm.title.trim(),
+      location: syncedLocation,
+      city: derivedCity,
+      type: editForm.type,
+      status: editForm.status,
+      priceNumeric: numericVal,
+      priceLabel:
+        editForm.priceLabel.trim() || formatIndianRupees(numericVal),
+      area: editForm.area.trim(),
+      bedrooms: Number(editForm.bedrooms),
+      bathrooms: Number(editForm.bathrooms),
+      image: editForm.image.trim(),
+    };
 
-    setProperties((prev) =>
-      prev.map((item) =>
-        item.id === editingProperty.id
-          ? {
-              ...item,
-              title: editForm.title.trim() || item.title,
-              location: syncedLocation,
-              city: derivedCity,
-              type: editForm.type,
-              status: editForm.status,
-              priceNumeric: numericVal,
-              priceLabel:
-                editForm.priceLabel.trim() || formatIndianRupees(numericVal),
-              area: editForm.area.trim() || item.area,
-              bedrooms: Number(editForm.bedrooms) || item.bedrooms,
-              bathrooms: Number(editForm.bathrooms) || item.bathrooms,
-              image: editForm.image.trim() || item.image,
-            }
-          : item
-      )
-    );
-    setEditingProperty(null);
+    setPropertyActionError('');
+    setIsSavingProperty(true);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/properties/${editingProperty.id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}`,
+          },
+          body: JSON.stringify(updates),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to update property.');
+      }
+
+      const updatedProperty = normalizeProperty(data.property);
+      setProperties((previous) =>
+        previous.map((item) =>
+          item.id === updatedProperty.id ? updatedProperty : item
+        )
+      );
+      notifyPropertiesChanged();
+      setEditingProperty(null);
+    } catch (error) {
+      setPropertyActionError(error.message || 'Unable to update property.');
+    } finally {
+      setIsSavingProperty(false);
+    }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deletingProperty) return;
-    setProperties((prev) =>
-      prev.filter((item) => item.id !== deletingProperty.id)
-    );
-    setDeletingProperty(null);
+    setPropertyActionError('');
+    setIsDeletingProperty(true);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/properties/${deletingProperty.id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}`,
+          },
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to delete property.');
+      }
+
+      setProperties((previous) =>
+        previous.filter((item) => item.id !== deletingProperty.id)
+      );
+      notifyPropertiesChanged();
+      setDeletingProperty(null);
+    } catch (error) {
+      setPropertyActionError(error.message || 'Unable to delete property.');
+    } finally {
+      setIsDeletingProperty(false);
+    }
   };
 
   const cityOptions = useMemo(() => {
@@ -961,7 +1023,7 @@ const AdminPropertiesPage = () => {
 
                     <button
                       type="button"
-                      onClick={() => setDeletingProperty(prop)}
+                      onClick={() => openDeleteModal(prop)}
                       className="inline-flex items-center justify-center gap-1.5 py-1 text-gray-800 hover:text-[#dc2626] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1034,7 +1096,7 @@ const AdminPropertiesPage = () => {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeletingProperty(prop)}
+                              onClick={() => openDeleteModal(prop)}
                               className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/60 px-2.5 py-1 font-bold text-red-700 hover:bg-red-100 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1435,6 +1497,12 @@ const AdminPropertiesPage = () => {
               </button>
             </div>
 
+            {propertyActionError && (
+              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                {propertyActionError}
+              </p>
+            )}
+
             <form onSubmit={handleUpdateProperty} className="mt-4 space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
@@ -1639,10 +1707,11 @@ const AdminPropertiesPage = () => {
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F2A91E] hover:bg-[#dc9510] text-white text-xs font-extrabold px-5 py-2 shadow-xs cursor-pointer"
+                  disabled={isSavingProperty}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F2A91E] hover:bg-[#dc9510] text-white text-xs font-extrabold px-5 py-2 shadow-xs cursor-pointer disabled:opacity-60"
                 >
                   <Check className="w-4 h-4" />
-                  <span>Update Property</span>
+                  <span>{isSavingProperty ? 'Updating...' : 'Update Property'}</span>
                 </button>
               </div>
             </form>
@@ -1671,6 +1740,12 @@ const AdminPropertiesPage = () => {
               ({deletingProperty.location}) from the listings?
             </p>
 
+            {propertyActionError && (
+              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                {propertyActionError}
+              </p>
+            )}
+
             <div className="mt-5 flex items-center justify-end gap-2.5">
               <button
                 type="button"
@@ -1682,10 +1757,11 @@ const AdminPropertiesPage = () => {
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#dc2626] hover:bg-red-700 text-white text-xs font-extrabold px-4 py-2 cursor-pointer"
+                disabled={isDeletingProperty}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#dc2626] hover:bg-red-700 text-white text-xs font-extrabold px-4 py-2 cursor-pointer disabled:opacity-60"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete</span>
+                <span>{isDeletingProperty ? 'Deleting...' : 'Delete'}</span>
               </button>
             </div>
           </div>

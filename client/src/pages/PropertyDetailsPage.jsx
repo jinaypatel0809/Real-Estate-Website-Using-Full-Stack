@@ -25,7 +25,9 @@ const PropertyDetailsPage = () => {
       setLoading(true);
       setError('');
       try {
-        const response = await fetch(`${API_BASE_URL}/api/properties/${id}`);
+        const response = await fetch(`${API_BASE_URL}/api/properties/${id}`, {
+          cache: 'no-store',
+        });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'Unable to load property.');
         if (!cancelled) {
@@ -35,15 +37,25 @@ const PropertyDetailsPage = () => {
           });
         }
       } catch (loadError) {
-        if (!cancelled) setError(loadError.message || 'Unable to load property.');
+        if (!cancelled) {
+          setProperty(null);
+          setError(loadError.message || 'Unable to load property.');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
 
     loadProperty();
+    const handleStorageChange = (event) => {
+      if (event.key === 'properties-updated') loadProperty();
+    };
+    window.addEventListener('properties-updated', loadProperty);
+    window.addEventListener('storage', handleStorageChange);
     return () => {
       cancelled = true;
+      window.removeEventListener('properties-updated', loadProperty);
+      window.removeEventListener('storage', handleStorageChange);
     };
   }, [id]);
 

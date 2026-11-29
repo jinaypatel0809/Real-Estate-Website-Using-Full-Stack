@@ -642,6 +642,16 @@ app.get('/api/properties', async (req, res) => {
   }
 });
 
+app.get('/api/admin/properties', requireAdmin, async (req, res) => {
+  try {
+    const properties = await Property.find().sort({ createdAt: -1 }).lean();
+    return res.json({ properties });
+  } catch (error) {
+    console.error('Admin property listing error:', error);
+    return res.status(500).json({ message: 'Unable to load properties.' });
+  }
+});
+
 app.get('/api/properties/:id', async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -696,6 +706,68 @@ app.post('/api/properties', requireAdmin, async (req, res) => {
     }
     console.error('Property creation error:', error);
     return res.status(500).json({ message: 'Unable to add property.' });
+  }
+});
+
+app.patch('/api/admin/properties/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid property ID.' });
+    }
+
+    const updates = {};
+    for (const field of ['title', 'location', 'city', 'type', 'status', 'priceLabel', 'area', 'image']) {
+      if (req.body[field] !== undefined) {
+        updates[field] = String(req.body[field]).trim();
+      }
+    }
+    for (const field of ['priceNumeric', 'bedrooms', 'bathrooms']) {
+      if (req.body[field] !== undefined) {
+        const value = Number(req.body[field]);
+        if (!Number.isFinite(value)) {
+          return res.status(400).json({ message: `Enter a valid ${field}.` });
+        }
+        updates[field] = value;
+      }
+    }
+
+    if (
+      (updates.priceNumeric !== undefined && updates.priceNumeric < 1) ||
+      (updates.bedrooms !== undefined && updates.bedrooms < 0) ||
+      (updates.bathrooms !== undefined && updates.bathrooms < 0)
+    ) {
+      return res.status(400).json({ message: 'Price must be positive and room counts cannot be negative.' });
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: 'Provide at least one property field to update.' });
+    }
+
+    const property = await Property.findByIdAndUpdate(req.params.id, updates, {
+      new: true,
+      runValidators: true,
+    });
+    if (!property) return res.status(404).json({ message: 'Property not found.' });
+    return res.json({ message: 'Property updated successfully.', property });
+  } catch (error) {
+    if (error.name === 'ValidationError' || error.name === 'CastError') {
+      return res.status(400).json({ message: 'Please enter valid property details.' });
+    }
+    console.error('Property update error:', error);
+    return res.status(500).json({ message: 'Unable to update property.' });
+  }
+});
+
+app.delete('/api/admin/properties/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid property ID.' });
+    }
+    const property = await Property.findByIdAndDelete(req.params.id);
+    if (!property) return res.status(404).json({ message: 'Property not found.' });
+    return res.json({ message: 'Property deleted successfully.' });
+  } catch (error) {
+    console.error('Property deletion error:', error);
+    return res.status(500).json({ message: 'Unable to delete property.' });
   }
 });
 

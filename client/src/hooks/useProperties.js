@@ -6,6 +6,12 @@ export const resolvePropertyImage = (image) => {
   return `${API_BASE_URL}${image.startsWith('/') ? '' : '/'}${image}`;
 };
 
+export const notifyPropertiesChanged = () => {
+  const changeId = `${Date.now()}-${Math.random()}`;
+  localStorage.setItem('properties-updated', changeId);
+  window.dispatchEvent(new Event('properties-updated'));
+};
+
 const useProperties = (endpoint = '/api/properties') => {
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -16,7 +22,9 @@ const useProperties = (endpoint = '/api/properties') => {
 
     const loadProperties = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}${endpoint}`);
+        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+          cache: 'no-store',
+        });
         const data = await response.json();
         if (!response.ok) {
           throw new Error(data.message || 'Unable to load properties.');
@@ -42,9 +50,17 @@ const useProperties = (endpoint = '/api/properties') => {
       }
     };
 
+    const handleStorageChange = (event) => {
+      if (event.key === 'properties-updated') loadProperties();
+    };
+
     loadProperties();
+    window.addEventListener('properties-updated', loadProperties);
+    window.addEventListener('storage', handleStorageChange);
     return () => {
       cancelled = true;
+      window.removeEventListener('properties-updated', loadProperties);
+      window.removeEventListener('storage', handleStorageChange);
     };
   }, [endpoint]);
 
