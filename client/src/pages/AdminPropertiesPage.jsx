@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config/api';
 import {
   Home,
   Building2,
@@ -306,7 +307,7 @@ const AdminPropertiesPage = () => {
 
     const loadProperties = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/properties');
+        const response = await fetch(`${API_BASE_URL}/api/properties`);
         const data = await response.json();
         if (!response.ok) {
           throw new Error(data.message || 'Unable to load properties.');
@@ -381,7 +382,7 @@ const AdminPropertiesPage = () => {
 
     setAddPropertyError('');
     try {
-      const response = await fetch('http://localhost:5000/api/properties', {
+      const response = await fetch(`${API_BASE_URL}/api/properties`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

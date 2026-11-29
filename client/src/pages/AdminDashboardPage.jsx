@@ -20,6 +20,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { resolvePropertyImage } from '../hooks/useProperties';
+import { API_BASE_URL } from '../config/api';
 
 const sidebarLinks = [
   { id: 'dashboard', label: 'Dashboard', icon: Home, to: '/admin/dashboard', active: true },
@@ -82,7 +83,7 @@ const AdminDashboardPage = () => {
     let cancelled = false;
     const loadDashboard = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/admin/dashboard', {
+        const response = await fetch(`${API_BASE_URL}/api/admin/dashboard`, {
           headers: {
             Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}`,
           },

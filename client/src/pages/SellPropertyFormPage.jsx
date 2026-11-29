@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { API_BASE_URL } from '../config/api';
 import {
   Home,
   ChevronRight,
@@ -173,7 +174,7 @@ const SellPropertyFormPage = () => {
       });
       photos.forEach((photo) => requestBody.append('photos', photo.file));
 
-      const response = await fetch('http://localhost:5000/api/sell-requests', {
+      const response = await fetch(`${API_BASE_URL}/api/sell-requests`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${authToken}` },
         body: requestBody,

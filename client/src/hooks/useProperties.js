@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { API_BASE_URL } from '../config/api';
 
 export const resolvePropertyImage = (image) => {
   if (!image || /^(https?:|data:)/i.test(image)) return image || '';
-  return `http://localhost:5000${image.startsWith('/') ? '' : '/'}${image}`;
+  return `${API_BASE_URL}${image.startsWith('/') ? '' : '/'}${image}`;
 };
 
 const useProperties = (endpoint = '/api/properties') => {
@@ -15,7 +16,7 @@ const useProperties = (endpoint = '/api/properties') => {
 
     const loadProperties = async () => {
       try {
-        const response = await fetch(`http://localhost:5000${endpoint}`);
+        const response = await fetch(`${API_BASE_URL}${endpoint}`);
         const data = await response.json();
         if (!response.ok) {
           throw new Error(data.message || 'Unable to load properties.');

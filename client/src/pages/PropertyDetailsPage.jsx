@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Bath, BedDouble, MapPin, Maximize2 } from 'lucide-react';
 import { resolvePropertyImage } from '../hooks/useProperties';
+import { API_BASE_URL } from '../config/api';
 
 const formatPrice = (price) => `₹ ${Number(price || 0).toLocaleString('en-IN')}`;
 
@@ -24,7 +25,7 @@ const PropertyDetailsPage = () => {
       setLoading(true);
       setError('');
       try {
-        const response = await fetch(`http://localhost:5000/api/properties/${id}`);
+        const response = await fetch(`${API_BASE_URL}/api/properties/${id}`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'Unable to load property.');
         if (!cancelled) {
@@ -60,7 +61,7 @@ const PropertyDetailsPage = () => {
     setRequestError('');
     setNotice('');
     try {
-      const response = await fetch('http://localhost:5000/api/enquiries', {
+      const response = await fetch(`${API_BASE_URL}/api/enquiries`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -91,7 +92,7 @@ const PropertyDetailsPage = () => {
     setRequestError('');
     setNotice('');
     try {
-      const response = await fetch('http://localhost:5000/api/bookings', {
+      const response = await fetch(`${API_BASE_URL}/api/bookings`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

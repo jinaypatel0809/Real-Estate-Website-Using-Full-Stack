@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config/api';
 import {
   Home,
   Building2,
@@ -137,7 +138,7 @@ const AdminUsersPage = () => {
     let cancelled = false;
     const loadUsers = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/admin/users', {
+        const response = await fetch(`${API_BASE_URL}/api/admin/users`, {
           headers: {
             Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}`,
           },
@@ -224,7 +225,7 @@ const AdminUsersPage = () => {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/admin/users/${editingUser.id}`,
+        `${API_BASE_URL}/api/admin/users/${editingUser.id}`,
         {
           method: 'PATCH',
           headers: {
@@ -257,7 +258,7 @@ const AdminUsersPage = () => {
     if (!deletingUser) return;
     try {
       const response = await fetch(
-        `http://localhost:5000/api/admin/users/${deletingUser.id}`,
+        `${API_BASE_URL}/api/admin/users/${deletingUser.id}`,
         {
           method: 'DELETE',
           headers: {

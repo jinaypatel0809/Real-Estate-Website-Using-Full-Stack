@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config/api';
 import {
   Home,
   Building2,
@@ -165,7 +166,7 @@ const AdminSettingsPage = () => {
     const token = localStorage.getItem('adminToken');
     if (!token) return;
 
-    fetch('http://localhost:5000/api/admin/me', {
+    fetch(`${API_BASE_URL}/api/admin/me`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then(async (response) => {
@@ -206,7 +207,7 @@ const AdminSettingsPage = () => {
 
     setIsSavingEmail(true);
     try {
-      const response = await fetch('http://localhost:5000/api/admin/account', {
+      const response = await fetch(`${API_BASE_URL}/api/admin/account`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -238,7 +239,7 @@ const AdminSettingsPage = () => {
 
     setIsSavingPassword(true);
     try {
-      const response = await fetch('http://localhost:5000/api/admin/account', {
+      const response = await fetch(`${API_BASE_URL}/api/admin/account`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

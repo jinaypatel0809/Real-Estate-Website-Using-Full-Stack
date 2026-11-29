@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config/api';
 import {
   Home,
   Building2,
@@ -167,7 +168,7 @@ const AdminSellRequestsPage = () => {
     let cancelled = false;
     const loadRequests = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/admin/sell-requests', {
+        const response = await fetch(`${API_BASE_URL}/api/admin/sell-requests`, {
           headers: {
             Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}`,
           },
@@ -208,7 +209,7 @@ const AdminSellRequestsPage = () => {
   const handleUpdateStatus = async (id, nextStatus) => {
     try {
       const response = await fetch(
-        `http://localhost:5000/api/admin/sell-requests/${id}`,
+        `${API_BASE_URL}/api/admin/sell-requests/${id}`,
         {
           method: 'PATCH',
           headers: {

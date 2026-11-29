@@ -12,11 +12,25 @@ const multer = require('multer');
 require('dotenv').config();
 
 const app = express();
-app.use(cors());
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('This origin is not allowed by CORS.'));
+    },
+  })
+);
 app.use(express.json());
-const uploadDirectory = path.join(__dirname, 'uploads', 'sell-requests');
+const uploadRoot = process.env.UPLOAD_DIR || path.join(__dirname, 'uploads');
+const uploadDirectory = path.join(uploadRoot, 'sell-requests');
 fs.mkdirSync(uploadDirectory, { recursive: true });
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(uploadRoot));
 
 const sellPhotoUpload = multer({
   storage: multer.diskStorage({
@@ -175,7 +189,12 @@ const bookingSchema = new mongoose.Schema(
 const Enquiry = mongoose.models.Enquiry || mongoose.model('Enquiry', enquirySchema);
 const Booking = mongoose.models.Booking || mongoose.model('Booking', bookingSchema);
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
-const jwtSecret = process.env.JWT_SECRET || 'development-only-change-this-secret';
+const jwtSecret =
+  process.env.JWT_SECRET ||
+  (process.env.NODE_ENV === 'production' ? '' : 'development-only-change-this-secret');
+if (!jwtSecret) {
+  throw new Error('JWT_SECRET environment variable is required in production.');
+}
 
 const createToken = (account, role) =>
   jwt.sign(
@@ -1008,7 +1027,7 @@ app.delete('/api/admin/bookings/:id', requireAdmin, async (req, res) => {
 // Connection test route
 app.get('/health', (req, res) => {
   const dbState = mongoose.connection.readyState; // 1 = connected
-  res.json({
+  res.status(dbState === 1 ? 200 : 503).json({
     status: dbState === 1 ? 'OK' : 'DISCONNECTED',
     dbState,
   });
